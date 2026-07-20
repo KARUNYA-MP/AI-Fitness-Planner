@@ -2,14 +2,16 @@ const API_BASE = '/api';
 
 const api = {
     async request(url, options = {}) {
-        options.headers = {
+        const { silent = false, ...fetchOptions } = options;
+
+        fetchOptions.headers = {
             'Content-Type': 'application/json',
-            ...options.headers
+            ...fetchOptions.headers
         };
-        options.credentials = 'include';
+        fetchOptions.credentials = 'include';
         
         try {
-            const response = await fetch(`${API_BASE}${url}`, options);
+            const response = await fetch(`${API_BASE}${url}`, fetchOptions);
             const data = await response.json().catch(() => ({}));
             
             if (!response.ok) {
@@ -18,7 +20,9 @@ const api = {
             }
             return data;
         } catch (error) {
-            console.error(`API Error on ${url}:`, error);
+            if (!silent) {
+                console.error(`API Error on ${url}:`, error);
+            }
             throw error;
         }
     },
@@ -45,7 +49,7 @@ const api = {
     },
 
     getGoogleClientId() {
-        return this.request('/auth/google-client-id');
+        return this.request('/auth/google-client-id', { silent: true });
     },
 
     logout() {
@@ -53,7 +57,7 @@ const api = {
     },
 
     getCurrentUser() {
-        return this.request('/auth/current-user');
+        return this.request('/auth/current-user', { silent: true });
     },
 
     forgotPassword(email) {

@@ -54,6 +54,12 @@ document.addEventListener('DOMContentLoaded', () => {
         // Check active session
         try {
             const user = await api.getCurrentUser();
+            if (!user.authenticated) {
+                switchView('auth');
+                showAuthForm('login');
+                return;
+            }
+
             state.user = user;
             
             // Try fetching profile
@@ -265,6 +271,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const registerNative = document.getElementById('google-register-native');
         const messageBanner = document.getElementById('auth-message');
 
+        const hideGoogleSignIn = () => {
+            [loginSlot, registerSlot].forEach(slot => {
+                slot.style.display = 'none';
+                const divider = slot.previousElementSibling;
+                if (divider && divider.classList.contains('auth-divider')) {
+                    divider.style.display = 'none';
+                }
+            });
+        };
+
         const showGoogleSetupMessage = (message) => {
             loginSlot.querySelector('.google-signin-face span').innerText = message;
             registerSlot.querySelector('.google-signin-face span').innerText = message;
@@ -275,9 +291,20 @@ document.addEventListener('DOMContentLoaded', () => {
         let clientId;
         try {
             const config = await api.getGoogleClientId();
+            if (!config.configured || !config.clientId) {
+                hideGoogleSignIn();
+                return;
+            }
             clientId = config.clientId;
         } catch (err) {
-            messageBanner.innerText = 'Google Sign-In is not configured. Set google.client.id in application.properties.';
+            hideGoogleSignIn();
+            return;
+        }
+
+        try {
+            await loadGoogleIdentityScript();
+        } catch (err) {
+            messageBanner.innerText = 'Google Sign-In could not be loaded. Please use username and password login.';
             messageBanner.className = 'message-banner error';
             showGoogleSetupMessage('Google Sign-In unavailable');
             return;
@@ -331,6 +358,31 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         
         initGoogleClient();
+    }
+
+    function loadGoogleIdentityScript() {
+        return new Promise((resolve, reject) => {
+            if (window.google && window.google.accounts && window.google.accounts.id) {
+                resolve();
+                return;
+            }
+
+            const existingScript = document.querySelector('script[data-google-identity]');
+            if (existingScript) {
+                existingScript.addEventListener('load', resolve, { once: true });
+                existingScript.addEventListener('error', reject, { once: true });
+                return;
+            }
+
+            const script = document.createElement('script');
+            script.src = 'https://accounts.google.com/gsi/client';
+            script.async = true;
+            script.defer = true;
+            script.dataset.googleIdentity = 'true';
+            script.onload = resolve;
+            script.onerror = reject;
+            document.head.appendChild(script);
+        });
     }
 
     // ==========================================================================

@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
 @Entity
 @Table(
     name = "daily_logs",
-    uniqueConstraints = {@UniqueConstraint(columnNames = {"user_id", "logDate"})}
+    uniqueConstraints = {@UniqueConstraint(columnNames = {"user_id", "log_date"})}
 )
 public class DailyLog {
     @Id
@@ -19,7 +19,7 @@ public class DailyLog {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @Column(nullable = false)
+    @Column(name = "log_date", nullable = false)
     private LocalDate logDate;
 
     private Double currentWeight;

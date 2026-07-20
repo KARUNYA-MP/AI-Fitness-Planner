@@ -46,11 +46,13 @@ public class AuthController {
     @GetMapping("/google-client-id")
     public ResponseEntity<?> getGoogleClientId() {
         if (googleClientId == null || googleClientId.isBlank()) {
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .body(Map.of("error", "Google OAuth Client ID is not configured."));
+            return ResponseEntity.ok(Map.of(
+                    "configured", false,
+                    "message", "Google OAuth Client ID is not configured."));
         }
 
         return ResponseEntity.ok(Map.of(
+                "configured", true,
                 "clientId", googleClientId,
                 "origin", "Add this app's exact browser origin to Authorized JavaScript origins in Google Cloud Console."));
     }
@@ -155,18 +157,19 @@ public class AuthController {
     public ResponseEntity<?> getCurrentUser(HttpSession session) {
         Long userId = (Long) session.getAttribute("userId");
         if (userId == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Not authenticated."));
+            return ResponseEntity.ok(Map.of("authenticated", false));
         }
         
         return userService.findById(userId)
                 .map(user -> {
                     Map<String, Object> response = new HashMap<>();
+                    response.put("authenticated", true);
                     response.put("userId", user.getId());
                     response.put("username", user.getUsername());
                     response.put("email", user.getEmail());
                     return ResponseEntity.ok(response);
                 })
-                .orElse(ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "User not found.")));
+                .orElse(ResponseEntity.ok(Map.of("authenticated", false)));
     }
 
     @PostMapping("/forgot-password")
